@@ -1,40 +1,119 @@
-﻿export default function Contact() {
+import { useState } from 'react'
+import { useReveal } from '../hooks/useReveal'
+import type { SectionKey } from './Navbar'
+
+const EMAIL = 'danielmichelmorgan@gmail.com'
+
+type ContactProps = {
+  onNavigate: (section: SectionKey) => void
+}
+
+export default function Contact({ onNavigate }: ContactProps) {
+  const { ref, visible } = useReveal()
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Fallback: open mail client if clipboard permission is unavailable
+      window.location.href = `mailto:${EMAIL}`
+    }
+  }
+
   return (
-    <section className="mb-20">
-      <div
-        className="rounded-2xl bg-white/[0.02] p-6 md:p-10 border border-white/10 text-center relative overflow-hidden"
-      >
+    <div ref={ref} className={`reveal ${visible ? 'is-visible' : ''}`}>
+      <div className="mb-8 flex items-baseline gap-3">
+        <span className="text-xs font-medium tabular-nums text-cyan-accent">04</span>
+        <span className="eyebrow">Contact</span>
+      </div>
 
-        <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center">
-          <p className="section-title mb-4">Next Steps</p>
-          <h2 className="section-heading mb-8">Let's build the future.</h2>
-
-          <div className="w-full max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl rounded-2xl bg-white/[0.02] border border-white/5 p-5 sm:p-6 backdrop-blur-md hover:bg-white/[0.04] transition-colors mb-8">
-            <p className="text-slate-400 font-medium mb-2 uppercase tracking-widest text-xs">Email</p>
-            <a
-              href="mailto:danielmichelmorgan@gmail.com"
-              className="text-base sm:text-lg md:text-xl lg:text-2xl font-semibold text-white transition-colors hover:text-cyan-400"
-            >
-              danielmichelmorgan<span className="text-slate-500">@gmail.com</span>
-            </a>
-          </div>
-
-          <p className="text-base text-slate-400 leading-relaxed mb-6 max-w-sm sm:max-w-md md:max-w-lg lg:max-w-xl">
-            Always open to discussing new opportunities, demanding technical challenges, and high-impact product roles. Let's create something meaningful.
+      <div className="grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:items-end md:gap-10">
+        <div>
+          <h2 className="text-[clamp(2.2rem,5vw,3.6rem)] font-semibold leading-[1.03] tracking-[-0.03em] text-bone">
+            Say hello.
+          </h2>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-bone-muted">
+            Always happy to chat about internships, engineering problems, hackathon teams, or
+            interesting ideas.
           </p>
 
-          <div className="flex flex-wrap justify-center gap-4">
-            <a href="https://github.com/dnlmorgan/" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-              GitHub
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a
+              href={`mailto:${EMAIL}`}
+              className="group inline-flex items-center gap-2 rounded-full border border-bone/15 bg-surface px-4 py-2.5 text-sm font-medium text-bone transition-colors hover:border-cyan-accent/60 hover:text-cyan-accent"
+            >
+              <span>{EMAIL}</span>
+              <span aria-hidden="true" className="text-bone-dim group-hover:text-cyan-accent">
+                ↗
+              </span>
             </a>
-            <a href="https://www.linkedin.com/in/danielmmorgan/" target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/10">
-              LinkedIn
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              data-cursor-label={copied ? 'copied!' : 'copy'}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors ${
+                copied
+                  ? 'border-cyan-accent/60 bg-cyan-accent/12 text-cyan-accent'
+                  : 'border-bone/15 text-bone-muted hover:border-purple-accent/55 hover:text-bone'
+              }`}
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 md:items-end">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-bone-dim">
+            Elsewhere
+          </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 md:justify-end text-sm">
+            <a
+              href="https://github.com/dnlmorgan/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-bone-muted transition-colors hover:text-cyan-accent"
+            >
+              GitHub ↗
+            </a>
+            <a
+              href="https://www.linkedin.com/in/danielmmorgan/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-bone-muted transition-colors hover:text-cyan-accent"
+            >
+              LinkedIn ↗
+            </a>
+            <a
+              href="https://devpost.com/danielmichelmorgan"
+              target="_blank"
+              rel="noreferrer"
+              className="text-bone-muted transition-colors hover:text-cyan-accent"
+            >
+              Devpost ↗
             </a>
           </div>
         </div>
       </div>
-    </section>
+
+      {/* Minimal colophon footer */}
+      <footer className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-bone/10 pt-6 pb-8">
+        <span className="text-xs text-bone-dim">
+          © {new Date().getFullYear()} Daniel Morgan
+        </span>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('home')}
+          data-cursor-label="top ↑"
+          className="text-xs font-medium uppercase tracking-[0.14em] text-bone-dim transition-colors hover:text-cyan-accent"
+        >
+          Back to top ↑
+        </button>
+      </footer>
+    </div>
   )
 }

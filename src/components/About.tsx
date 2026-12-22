@@ -1,50 +1,86 @@
-﻿export default function About() {
+import { useReveal } from '../hooks/useReveal'
+
+const awards = [
+  'StormHacks · Best Use of Snowflake (2026)',
+  'UBC BUCS Hackathon · Audience Favourite (2026)',
+  'UBC BizTech UX Open · Best UX Design (2025)',
+  'Alberta VEX Robotics Provincial Champions (2024)',
+]
+
+const skillGroups = [
+  {
+    label: 'Languages',
+    items: ['Python', 'C++', 'TypeScript', 'JavaScript', 'SQL'],
+  },
+  {
+    label: 'Development',
+    items: ['React', 'Next.js', 'PyTorch', 'TensorFlow', 'OpenCV', 'Gemini'],
+  },
+  {
+    label: 'Tools & systems',
+    items: ['Snowflake', 'GDAL', 'LiDAR', 'Firebase', 'Git', 'Figma'],
+  },
+]
+
+export default function About() {
+  const { ref, visible } = useReveal()
+
   return (
-    <section id="about" className="relative">
-      <div className="rounded-3xl bg-white/[0.02] border border-white/10 p-6 sm:p-7 md:p-9 overflow-hidden">
-        <div className="grid gap-6 sm:gap-7 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
-          <div className="space-y-5">
-            <p className="section-title">About</p>
-            <h2 className="section-heading">Building systems, solving problems.</h2>
-            <div className="space-y-4 text-base text-slate-300 leading-7 max-w-2xl">
-              <p>
-                I'm a student at UBC Sauder pursuing a Combined Major in <strong className="text-white font-medium">Business and Computer Science</strong>. I chose a mix of the two because I'm interested in both how technology is built and what makes it useful to people.
-              </p>
-              <p>
-                So far, I've worked on everything from <strong className="text-white font-medium">geospatial computer vision</strong> during my software engineering internship to AI, full-stack, and product-focused projects through hackathons. I enjoy getting into the details, learning new tools, and taking an idea from something rough to something people can actually use.
-              </p>
-              <p>
-                I also enjoy the parts of building that happen between the technical work: understanding the problem, listening to users, sharing ideas early, and working through trade-offs with a team. I'm still figuring out exactly where I want to take that, but I know I want to keep <strong className="text-white font-medium">building, learning, and solving problems that I find genuinely interesting.</strong>
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-3xl bg-white/[0.03] border border-white/10 p-6 sm:p-7">
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <h3 className="text-cyan-300 font-semibold text-sm uppercase tracking-[0.18em]">Education</h3>
-                <p className="text-white font-medium">UBC Sauder School of Business</p>
-                <p className="text-slate-400 text-sm">Business and Computer Science</p>
-                <p className="text-slate-400 text-sm">Dean's List</p>
-              </div>
-
-              <div className="space-y-1 border-t border-white/10 pt-3">
-                <h3 className="text-cyan-300 font-semibold text-sm uppercase tracking-[0.18em]">Key awards</h3>
-                <p className="text-slate-300 text-sm leading-6">StormHacks · Best Use of Snowflake (2026)<br />UBC BUCS Hackathon · Audience Favourite (2026)<br />UBC BizTech UX Open · Best UX Design (2025)<br />Alberta VEX Robotics Provincial Champions (2024)</p>
-              </div>
-
-              <div className="space-y-1 border-t border-white/10 pt-3">
-                <h3 className="text-cyan-300 font-semibold text-sm uppercase tracking-[0.18em]">Skills</h3>
-                <div className="space-y-1 text-sm leading-6">
-                  <p className="text-slate-300"><strong className="text-white">Languages:</strong> Python, C++, TypeScript, JavaScript, SQL</p>
-                  <p className="text-slate-300"><strong className="text-white">Development & AI:</strong> React, Next.js, PyTorch, TensorFlow, OpenCV, Gemini, ElevenLabs</p>
-                  <p className="text-slate-300"><strong className="text-white">Systems & tools:</strong> Snowflake, GDAL, Eigen, LiDAR, KD-trees, multithreading, Firebase, Git, GitHub, Figma</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div ref={ref} className={`reveal ${visible ? 'is-visible' : ''}`}>
+      <div className="mb-8 flex items-baseline gap-3">
+        <span className="text-xs font-medium tabular-nums text-cyan-accent">01</span>
+        <span className="eyebrow">About</span>
       </div>
-    </section>
+
+      <h2 className="section-heading">Building systems, solving problems.</h2>
+
+      <div className="mt-6">
+        <article>
+          <p className="relative max-w-4xl text-[clamp(1.35rem,2.6vw,1.9rem)] font-medium leading-[1.38] tracking-[-0.025em] text-bone">
+            I'm drawn to work where <span className="text-gradient-accent">technology meets real people</span>,
+            from geospatial vision systems to products that make a difficult moment easier.
+          </p>
+        </article>
+
+        <dl className="mt-8 grid gap-x-8 gap-y-5 md:grid-cols-2 lg:grid-cols-[0.8fr_1.15fr_1.05fr]">
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-accent">
+              Education
+            </dt>
+            <dd className="mt-2 text-sm font-medium leading-snug text-bone">
+              UBC Sauder School of Business
+            </dd>
+            <dd className="mt-1 text-sm leading-snug text-bone-muted">
+              Business &amp; Computer Science · Dean's List
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-accent">
+              Key awards
+            </dt>
+            <dd className="mt-2 space-y-1.5 text-sm leading-[1.45] text-bone-muted">
+              {awards.map((award) => (
+                <p key={award}>{award}</p>
+              ))}
+            </dd>
+          </div>
+
+          <div className="md:col-span-2 lg:col-span-1">
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-cyan-accent">
+              Skills
+            </dt>
+            <dd className="mt-2 space-y-1.5 text-sm leading-[1.45] text-bone-muted">
+              {skillGroups.map((group) => (
+                <p key={group.label}>
+                  <strong className="font-medium text-bone">{group.label}:</strong>{' '}
+                  {group.items.join(', ')}
+                </p>
+              ))}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
   )
 }
