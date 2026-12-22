@@ -107,6 +107,11 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
   const ringRef = useRef<HTMLDivElement>(null)
   const bracketsRef = useRef<HTMLDivElement>(null)
   const labelRef = useRef<HTMLDivElement>(null)
+  const cursorColorsRef = useRef({
+    primary: '34, 211, 238',
+    secondary: '168, 85, 247',
+    tertiary: '236, 72, 153',
+  })
 
   useEffect(() => {
     const pointerQuery = window.matchMedia('(pointer: fine) and (hover: hover)')
@@ -123,6 +128,18 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
       pointerQuery.removeEventListener('change', updateEnabled)
       motionQuery.removeEventListener('change', updateEnabled)
     }
+  }, [])
+
+  useEffect(() => {
+    const styles = window.getComputedStyle(document.documentElement)
+    cursorColorsRef.current = {
+      primary:
+        styles.getPropertyValue('--cursor-primary').trim() || '34, 211, 238',
+      secondary:
+        styles.getPropertyValue('--cursor-secondary').trim() || '168, 85, 247',
+      tertiary:
+        styles.getPropertyValue('--cursor-tertiary').trim() || '236, 72, 153',
+    }
   }, [theme])
 
   useEffect(() => {
@@ -135,22 +152,7 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
     const canvas = canvasRef.current
     if (!root || !canvas) return
 
-    const cursorColors = {
-      primary:
-        window.getComputedStyle(document.documentElement).getPropertyValue('--cursor-primary').trim() ||
-        '34, 211, 238',
-      secondary:
-        window.getComputedStyle(document.documentElement).getPropertyValue('--cursor-secondary').trim() ||
-        '168, 85, 247',
-      tertiary:
-        window.getComputedStyle(document.documentElement).getPropertyValue('--cursor-tertiary').trim() ||
-        '236, 72, 153',
-    }
-    const burstColors = [
-      cursorColors.primary,
-      cursorColors.secondary,
-      cursorColors.tertiary,
-    ]
+    const getCursorColors = () => cursorColorsRef.current
 
     const ctx = canvas.getContext('2d', { alpha: true })
     if (!ctx) return
@@ -289,10 +291,10 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
             const ratio = i / (trail.length - 1)
             ctx.strokeStyle =
               ratio > 0.65
-                ? `rgba(${cursorColors.primary}, ${ratio * 0.36})`
+                ? `rgba(${getCursorColors().primary}, ${ratio * 0.36})`
                 : ratio > 0.3
-                  ? `rgba(${cursorColors.secondary}, ${ratio * 0.3})`
-                  : `rgba(${cursorColors.tertiary}, ${ratio * 0.22})`
+                  ? `rgba(${getCursorColors().secondary}, ${ratio * 0.3})`
+                  : `rgba(${getCursorColors().tertiary}, ${ratio * 0.22})`
             ctx.lineWidth = 0.6 + ratio * 2.5
             ctx.beginPath()
             ctx.moveTo(trail[i].x, trail[i].y)
@@ -367,6 +369,37 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
         document.body.classList.add('custom-cursor-active')
       }
 
+      // Theme changes and React rerenders can cause mouseout/mouseover events
+      // to be skipped. Sync the hover target on movement so it cannot remain
+      // locked onto the theme button after the cursor moves away.
+      const elAtPoint = document.elementFromPoint(e.clientX, e.clientY)?.closest(
+        INTERACTIVE_SELECTOR
+      ) as HTMLElement | null
+      if (elAtPoint !== target?.el) {
+        if (elAtPoint) {
+          target = readTargetMetrics(elAtPoint)
+          hoverFrames = 0
+          applyRingSize(target.w, target.h, target.br)
+          root.classList.add('is-hover')
+          setScanKey((k) => k + 1)
+
+          const label = resolveLabel(elAtPoint)
+          lastLabel = label
+          if (labelRef.current) {
+            labelRef.current.textContent = label
+            labelRef.current.classList.toggle('has-label', Boolean(label))
+          }
+        } else {
+          target = null
+          root.classList.remove('is-hover')
+          applyRingSize(36, 36, 18)
+          lastLabel = ''
+          if (labelRef.current) {
+            labelRef.current.classList.remove('has-label')
+          }
+        }
+      }
+
       const lastPt = trail[trail.length - 1]
       if (!lastPt || Math.hypot(e.clientX - lastPt.x, e.clientY - lastPt.y) > 4) {
         trail.push({ x: e.clientX, y: e.clientY })
@@ -403,7 +436,7 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
         maxRadius: Math.min(Math.max(target.w, target.h) * 0.45 + 16, 110),
         alpha: 0.35,
         lineWidth: 1,
-        colorRgb: cursorColors.secondary,
+        colorRgb: getCursorColors().secondary,
       })
       startLoop()
     }
@@ -428,6 +461,12 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
     const handleMouseDown = (e: MouseEvent) => {
       root.classList.add('is-clicked')
       const { clientX: x, clientY: y } = e
+      const cursorColors = getCursorColors()
+      const burstColors = [
+        cursorColors.primary,
+        cursorColors.secondary,
+        cursorColors.tertiary,
+      ]
 
       // Cap total particles for slow devices
       if (particles.length < 36) {
@@ -448,14 +487,28 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
       }
 
       ripples.push(
-        { x, y, radius: 3, maxRadius: 48, alpha: 0.72, lineWidth: 1.4, colorRgb: cursorColors.primary },
-        { x, y, radius: 1, maxRadius: 34, alpha: 0.55, lineWidth: 1, colorRgb: cursorColors.secondary }
+        { x, y, radius: 3, maxRadius: 48, alpha: 0.72, lineWidth: 1.4, colorRgb: getCursorColors().primary },
+        { x, y, radius: 1, maxRadius: 34, alpha: 0.55, lineWidth: 1, colorRgb: getCursorColors().secondary }
       )
       startLoop()
     }
 
-    const handleMouseUp = () => {
+    const handleMouseUp = (e: MouseEvent) => {
       root.classList.remove('is-clicked')
+      const elAtPoint = document.elementFromPoint(e.clientX, e.clientY)?.closest(
+        INTERACTIVE_SELECTOR
+      ) as HTMLElement | null
+      if (elAtPoint !== target?.el) {
+        target = elAtPoint ? readTargetMetrics(elAtPoint) : null
+        root.classList.toggle('is-hover', Boolean(elAtPoint))
+        if (!elAtPoint) {
+          applyRingSize(36, 36, 18)
+          lastLabel = ''
+          if (labelRef.current) {
+            labelRef.current.classList.remove('has-label')
+          }
+        }
+      }
     }
 
     const handleScroll = () => {
@@ -467,7 +520,15 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
 
     const handleLeaveWindow = () => {
       visible = false
+      target = null
       root.classList.remove('is-visible')
+      root.classList.remove('is-hover')
+      root.classList.remove('is-clicked')
+      applyRingSize(36, 36, 18)
+      lastLabel = ''
+      if (labelRef.current) {
+        labelRef.current.classList.remove('has-label')
+      }
     }
 
     const handleSelectionChange = () => {
@@ -499,7 +560,7 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
       document.removeEventListener('mouseleave', handleLeaveWindow)
       document.removeEventListener('selectionchange', handleSelectionChange)
     }
-  }, [enabled, theme])
+  }, [enabled])
 
   if (!enabled) return null
 
