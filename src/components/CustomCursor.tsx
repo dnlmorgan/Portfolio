@@ -460,7 +460,16 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
 
     const handleMouseDown = (e: MouseEvent) => {
       root.classList.add('is-clicked')
-      const { clientX: x, clientY: y } = e
+      mouse.x = e.clientX
+      mouse.y = e.clientY
+
+      const canvasRect = canvas.getBoundingClientRect()
+      const x = canvasRect.width
+        ? (mouse.x - canvasRect.left) * (width / canvasRect.width)
+        : mouse.x
+      const y = canvasRect.height
+        ? (mouse.y - canvasRect.top) * (height / canvasRect.height)
+        : mouse.y
       const cursorColors = getCursorColors()
       const burstColors = [
         cursorColors.primary,
