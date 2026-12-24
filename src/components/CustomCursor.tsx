@@ -281,7 +281,12 @@ export default function CustomCursor({ theme }: { theme: ThemeMode }) {
       // Render canvas only when there is something to draw or clear
       const hasCanvasWork = trail.length > 1 || particles.length > 0 || ripples.length > 0
       if (hasCanvasWork || canvasDirty) {
-        ctx.clearRect(0, 0, width, height)
+        ctx.setTransform(1, 0, 0, 1, 0, 0)
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.setLineDash([])
         canvasDirty = hasCanvasWork
 
         // Ribbon trail follows the active theme's accent colors.

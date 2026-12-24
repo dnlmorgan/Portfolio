@@ -121,7 +121,12 @@ export default function ParticlesBackground() {
     }
 
     const renderFrame = (step: boolean, dtFactor: number) => {
-      ctx.clearRect(0, 0, width, height)
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.lineCap = 'butt'
+      ctx.lineJoin = 'miter'
+      ctx.setLineDash([])
 
       if (step) {
         for (let i = 0; i < nodes.length; i++) {
@@ -275,15 +280,19 @@ export default function ParticlesBackground() {
           const a = mouseTrail[i - 1]
           const b = mouseTrail[i]
           const fade = Math.max(0, 1 - b.age / 90)
-          ctx.strokeStyle = `rgba(168, 85, 247, ${fade * 0.055})`
-          ctx.beginPath()
-          ctx.moveTo(a.x, a.y)
-          ctx.lineTo(b.x, b.y)
-          ctx.stroke()
+          const dx = b.x - a.x
+          const dy = b.y - a.y
+          if (Math.hypot(dx, dy) < 110) {
+            ctx.strokeStyle = `rgba(168, 85, 247, ${fade * 0.04})`
+            ctx.beginPath()
+            ctx.moveTo(a.x, a.y)
+            ctx.lineTo(b.x, b.y)
+            ctx.stroke()
+          }
 
-          ctx.fillStyle = `rgba(34, 211, 238, ${fade * 0.12})`
+          ctx.fillStyle = `rgba(34, 211, 238, ${fade * 0.1})`
           ctx.beginPath()
-          ctx.arc(b.x, b.y, 1.25, 0, Math.PI * 2)
+          ctx.arc(b.x, b.y, 1.1, 0, Math.PI * 2)
           ctx.fill()
         }
 
