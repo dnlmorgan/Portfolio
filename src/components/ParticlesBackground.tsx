@@ -169,7 +169,7 @@ export default function ParticlesBackground() {
             const dy = mouse.y - target.y
             const distSq = dx * dx + dy * dy
             if (distSq < 105 * 105) {
-              huntProgress += (1 - Math.sqrt(distSq) / 105) * 0.028 * dtFactor
+              huntProgress += (1 - Math.sqrt(distSq) / 105) * 0.038 * dtFactor
               if (huntProgress >= 1) {
                 huntPulse = 42
                 huntProgress = 0
@@ -219,46 +219,75 @@ export default function ParticlesBackground() {
           const a = mouseTrail[i - 1]
           const b = mouseTrail[i]
           const fade = Math.max(0, 1 - b.age / 90)
-          ctx.strokeStyle = `rgba(34, 211, 238, ${fade * 0.08})`
+          ctx.strokeStyle = `rgba(168, 85, 247, ${fade * 0.055})`
           ctx.beginPath()
           ctx.moveTo(a.x, a.y)
           ctx.lineTo(b.x, b.y)
           ctx.stroke()
+
+          ctx.fillStyle = `rgba(34, 211, 238, ${fade * 0.12})`
+          ctx.beginPath()
+          ctx.arc(b.x, b.y, 1.25, 0, Math.PI * 2)
+          ctx.fill()
+        }
+
+        for (const point of mouseTrail) {
+          const fade = Math.max(0, 1 - point.age / 90)
+          for (const node of nodes) {
+            const dx = point.x - node.x
+            const dy = point.y - node.y
+            const distanceSq = dx * dx + dy * dy
+            if (distanceSq < 34 * 34) {
+              ctx.strokeStyle = `rgba(168, 85, 247, ${fade * 0.045 * (1 - Math.sqrt(distanceSq) / 34)})`
+              ctx.beginPath()
+              ctx.moveTo(point.x, point.y)
+              ctx.lineTo(node.x, node.y)
+              ctx.stroke()
+            }
+          }
         }
       }
 
       if (huntIndex >= 0 && huntIndex < nodes.length) {
         const target = nodes[huntIndex]
+        const huntDist = mouse.active
+          ? Math.hypot(mouse.x - target.x, mouse.y - target.y)
+          : 9999
+        const huntReveal = huntDist < 150
+
         if (huntPulse > 0) {
-          const pulseRadius = 16 + (42 - huntPulse) * 1.15
-          ctx.strokeStyle = `rgba(34, 211, 238, ${Math.max(0, huntPulse / 42) * 0.42})`
+          const pulseRadius = 18 + (42 - huntPulse) * 1.35
+          ctx.strokeStyle = `rgba(34, 211, 238, ${Math.max(0, huntPulse / 42) * 0.58})`
           ctx.beginPath()
           ctx.arc(target.x, target.y, pulseRadius, 0, Math.PI * 2)
           ctx.stroke()
-          ctx.strokeStyle = `rgba(168, 85, 247, ${Math.max(0, huntPulse / 42) * 0.22})`
+          ctx.strokeStyle = `rgba(168, 85, 247, ${Math.max(0, huntPulse / 42) * 0.34})`
           ctx.beginPath()
           ctx.arc(target.x, target.y, pulseRadius * 0.62, 0, Math.PI * 2)
           ctx.stroke()
         } else {
-          const nearMouse = mouse.active &&
-            Math.hypot(mouse.x - target.x, mouse.y - target.y) < 80
+          const nearMouse = huntReveal
           if (nearMouse || huntProgress > 0) {
-            ctx.strokeStyle = `rgba(34, 211, 238, ${0.14 + huntProgress * 0.38})`
+            ctx.strokeStyle = `rgba(34, 211, 238, ${0.22 + huntProgress * 0.48})`
             ctx.beginPath()
-            ctx.arc(target.x, target.y, 7 + huntProgress * 7, 0, Math.PI * 2)
+            ctx.arc(target.x, target.y, 9 + huntProgress * 8, 0, Math.PI * 2)
             ctx.stroke()
           }
+          ctx.strokeStyle = `rgba(34, 211, 238, ${huntReveal ? 0.15 : 0.07})`
+          ctx.beginPath()
+          ctx.arc(target.x, target.y, huntReveal ? 12 : 8, 0, Math.PI * 2)
+          ctx.stroke()
           if (huntProgress > 0) {
-            ctx.strokeStyle = 'rgba(34, 211, 238, 0.48)'
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.62)'
             ctx.beginPath()
-            ctx.arc(target.x, target.y, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * huntProgress)
+            ctx.arc(target.x, target.y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * huntProgress)
             ctx.stroke()
           }
         }
 
-        ctx.fillStyle = `rgba(34, 211, 238, ${0.36 + huntProgress * 0.64})`
+        ctx.fillStyle = `rgba(34, 211, 238, ${huntReveal ? 0.72 + huntProgress * 0.28 : 0.48 + huntProgress * 0.52})`
         ctx.beginPath()
-        ctx.arc(target.x, target.y, 2.2 + huntProgress * 2.2, 0, Math.PI * 2)
+        ctx.arc(target.x, target.y, huntReveal ? 3.2 + huntProgress * 2.2 : 2.8, 0, Math.PI * 2)
         ctx.fill()
       }
 
