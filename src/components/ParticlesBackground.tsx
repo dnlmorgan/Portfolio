@@ -12,6 +12,26 @@ interface NodePoint {
   alphaSpeed: number
 }
 
+interface HuntBurst {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  radius: number
+  alpha: number
+  decay: number
+  kind: 0 | 1 | 2
+}
+
+interface HuntRipple {
+  x: number
+  y: number
+  radius: number
+  maxRadius: number
+  alpha: number
+  kind: 0 | 1 | 2
+}
+
 const NODE_COLORS: Record<NodePoint['kind'], string> = {
   0: '168, 85, 247', // #a855f7
   1: '6, 182, 212',  // #06b6d4
@@ -52,6 +72,8 @@ export default function ParticlesBackground() {
     let huntIndex = -1
     let huntProgress = 0
     let huntPulse = 0
+    let huntBursts: HuntBurst[] = []
+    let huntRipples: HuntRipple[] = []
     let mouseTrail: Array<{ x: number; y: number; age: number }> = []
     let lastTrailX = -9999
     let lastTrailY = -9999
@@ -162,6 +184,20 @@ export default function ParticlesBackground() {
         mouseTrail = mouseTrail.filter((point) => point.age < 90)
         if (huntPulse > 0) huntPulse -= dtFactor
 
+        huntBursts = huntBursts.filter((particle) => {
+          particle.x += particle.vx * dtFactor
+          particle.y += particle.vy * dtFactor
+          particle.vx *= Math.pow(0.96, dtFactor)
+          particle.vy = particle.vy * Math.pow(0.96, dtFactor) + 0.04 * dtFactor
+          particle.alpha -= particle.decay * dtFactor
+          return particle.alpha > 0.02
+        })
+        huntRipples = huntRipples.filter((ripple) => {
+          ripple.radius += (ripple.maxRadius - ripple.radius) * 0.14 * dtFactor
+          ripple.alpha -= 0.032 * dtFactor
+          return ripple.alpha > 0.02
+        })
+
         if (huntIndex >= 0 && huntIndex < nodes.length) {
           const target = nodes[huntIndex]
           if (mouse.active) {
@@ -171,6 +207,26 @@ export default function ParticlesBackground() {
             if (distSq < 105 * 105) {
               huntProgress += (1 - Math.sqrt(distSq) / 105) * 0.038 * dtFactor
               if (huntProgress >= 1) {
+                huntBursts.push(
+                  ...Array.from({ length: 14 }, (_, i) => {
+                    const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.18
+                    const speed = 1.1 + Math.random() * 1.8
+                    return {
+                      x: target.x,
+                      y: target.y,
+                      vx: Math.cos(angle) * speed,
+                      vy: Math.sin(angle) * speed,
+                      radius: 1.2 + Math.random() * 1.4,
+                      alpha: 0.9,
+                      decay: 0.028 + Math.random() * 0.018,
+                      kind: (i % 3) as 0 | 1 | 2,
+                    }
+                  }),
+                )
+                huntRipples.push(
+                  { x: target.x, y: target.y, radius: 4, maxRadius: 42, alpha: 0.5, kind: 1 },
+                  { x: target.x, y: target.y, radius: 2, maxRadius: 30, alpha: 0.36, kind: 0 },
+                )
                 huntPulse = 42
                 huntProgress = 0
                 huntIndex = Math.floor(Math.random() * nodes.length)
@@ -288,6 +344,21 @@ export default function ParticlesBackground() {
         ctx.fillStyle = `rgba(34, 211, 238, ${huntReveal ? 0.72 + huntProgress * 0.28 : 0.48 + huntProgress * 0.52})`
         ctx.beginPath()
         ctx.arc(target.x, target.y, huntReveal ? 3.2 + huntProgress * 2.2 : 2.8, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      for (const ripple of huntRipples) {
+        ctx.lineWidth = ripple.kind === 1 ? 1.2 : 1
+        ctx.strokeStyle = `rgba(${NODE_COLORS[ripple.kind]}, ${ripple.alpha})`
+        ctx.beginPath()
+        ctx.arc(ripple.x, ripple.y, ripple.radius, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+
+      for (const particle of huntBursts) {
+        ctx.fillStyle = `rgba(${NODE_COLORS[particle.kind]}, ${particle.alpha})`
+        ctx.beginPath()
+        ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2)
         ctx.fill()
       }
 
