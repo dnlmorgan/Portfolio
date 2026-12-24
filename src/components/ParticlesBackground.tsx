@@ -49,6 +49,15 @@ export default function ParticlesBackground() {
 
     const mouse = { x: -9999, y: -9999, active: false }
     let nodes: NodePoint[] = []
+    let huntIndex = -1
+    let huntProgress = 0
+    let huntPulse = 0
+    let constellationAge = 0
+    let constellationPoints: Array<{ x: number; y: number }> = []
+    let mouseTrail: Array<{ x: number; y: number; age: number }> = []
+    let lastTrailX = -9999
+    let lastTrailY = -9999
+    let tracePoints: Array<{ x: number; y: number }> = []
 
     const LINK_DIST = 150
     const LINK_DIST_SQ = LINK_DIST * LINK_DIST
@@ -78,6 +87,7 @@ export default function ParticlesBackground() {
           alphaSpeed: 0.004 + Math.random() * 0.006,
         }
       })
+      huntIndex = nodes.length > 12 ? 12 + Math.floor(Math.random() * (nodes.length - 12)) : 0
     }
 
     const resize = () => {
@@ -139,6 +149,73 @@ export default function ParticlesBackground() {
             }
           }
         }
+
+        if (mouse.active) {
+          const dx = mouse.x - lastTrailX
+          const dy = mouse.y - lastTrailY
+          if (dx * dx + dy * dy > 180) {
+            mouseTrail.push({ x: mouse.x, y: mouse.y, age: 0 })
+            tracePoints.push({ x: mouse.x, y: mouse.y })
+            if (mouseTrail.length > 16) mouseTrail.shift()
+            if (tracePoints.length > 90) tracePoints.shift()
+            lastTrailX = mouse.x
+            lastTrailY = mouse.y
+
+            if (tracePoints.length > 30) {
+              const first = tracePoints[0]
+              const last = tracePoints[tracePoints.length - 1]
+              let minX = first.x
+              let maxX = first.x
+              let minY = first.y
+              let maxY = first.y
+              for (const point of tracePoints) {
+                minX = Math.min(minX, point.x)
+                maxX = Math.max(maxX, point.x)
+                minY = Math.min(minY, point.y)
+                maxY = Math.max(maxY, point.y)
+              }
+              const closeEnough = Math.hypot(first.x - last.x, first.y - last.y) < 65
+              const largeEnough = maxX - minX > 115 && maxY - minY > 80
+              if (closeEnough && largeEnough && constellationAge <= 0) {
+                constellationPoints = [
+                  { x: minX + (maxX - minX) * 0.5, y: minY },
+                  { x: minX, y: maxY },
+                  { x: maxX, y: maxY },
+                ]
+                constellationAge = 240
+                tracePoints = []
+              }
+            }
+          }
+        } else {
+          if (tracePoints.length > 0) tracePoints.shift()
+        }
+
+        for (const point of mouseTrail) point.age += dtFactor
+        mouseTrail = mouseTrail.filter((point) => point.age < 90)
+        if (constellationAge > 0) constellationAge -= dtFactor
+        if (huntPulse > 0) huntPulse -= dtFactor
+
+        if (huntIndex >= 0 && huntIndex < nodes.length) {
+          const target = nodes[huntIndex]
+          if (mouse.active) {
+            const dx = mouse.x - target.x
+            const dy = mouse.y - target.y
+            const distSq = dx * dx + dy * dy
+            if (distSq < 80 * 80) {
+              huntProgress += (1 - Math.sqrt(distSq) / 80) * 0.018 * dtFactor
+              if (huntProgress >= 1) {
+                huntPulse = 42
+                huntProgress = 0
+                huntIndex = Math.floor(Math.random() * nodes.length)
+              }
+            } else {
+              huntProgress = Math.max(0, huntProgress - 0.012 * dtFactor)
+            }
+          } else {
+            huntProgress = Math.max(0, huntProgress - 0.008 * dtFactor)
+          }
+        }
       }
 
       // Draw purple constellation links (original: #a855f7, distance 150, opacity 0.2, width 1)
@@ -169,6 +246,70 @@ export default function ParticlesBackground() {
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2)
         ctx.fill()
       }
+
+      if (mouseTrail.length > 1) {
+        ctx.lineWidth = 1
+        for (let i = 1; i < mouseTrail.length; i++) {
+          const a = mouseTrail[i - 1]
+          const b = mouseTrail[i]
+          const fade = Math.max(0, 1 - b.age / 90)
+          ctx.strokeStyle = `rgba(34, 211, 238, ${fade * 0.055})`
+          ctx.beginPath()
+          ctx.moveTo(a.x, a.y)
+          ctx.lineTo(b.x, b.y)
+          ctx.stroke()
+        }
+      }
+
+      if (constellationAge > 0 && constellationPoints.length === 3) {
+        const fade = Math.min(1, constellationAge / 40)
+        ctx.lineWidth = 1
+        ctx.strokeStyle = `rgba(168, 85, 247, ${0.13 * fade})`
+        ctx.beginPath()
+        ctx.moveTo(constellationPoints[0].x, constellationPoints[0].y)
+        ctx.lineTo(constellationPoints[1].x, constellationPoints[1].y)
+        ctx.lineTo(constellationPoints[2].x, constellationPoints[2].y)
+        ctx.closePath()
+        ctx.stroke()
+        for (const point of constellationPoints) {
+          ctx.fillStyle = `rgba(34, 211, 238, ${0.38 * fade})`
+          ctx.beginPath()
+          ctx.arc(point.x, point.y, 1.5, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+
+      if (huntIndex >= 0 && huntIndex < nodes.length) {
+        const target = nodes[huntIndex]
+        if (huntPulse > 0) {
+          const pulseRadius = 12 + (42 - huntPulse) * 0.8
+          ctx.strokeStyle = `rgba(34, 211, 238, ${Math.max(0, huntPulse / 42) * 0.12})`
+          ctx.beginPath()
+          ctx.arc(target.x, target.y, pulseRadius, 0, Math.PI * 2)
+          ctx.stroke()
+        } else {
+          const nearMouse = mouse.active &&
+            Math.hypot(mouse.x - target.x, mouse.y - target.y) < 80
+          if (nearMouse || huntProgress > 0) {
+            ctx.strokeStyle = `rgba(34, 211, 238, ${0.08 + huntProgress * 0.16})`
+            ctx.beginPath()
+            ctx.arc(target.x, target.y, 5 + huntProgress * 4, 0, Math.PI * 2)
+            ctx.stroke()
+          }
+          if (huntProgress > 0) {
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.22)'
+            ctx.beginPath()
+            ctx.arc(target.x, target.y, 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * huntProgress)
+            ctx.stroke()
+          }
+        }
+
+        ctx.fillStyle = `rgba(34, 211, 238, ${0.18 + huntProgress * 0.38})`
+        ctx.beginPath()
+        ctx.arc(target.x, target.y, 1.4 + huntProgress * 1.2, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
     }
 
     const tick = (now: number) => {
